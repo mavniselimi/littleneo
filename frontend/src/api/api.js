@@ -1,4 +1,5 @@
-const BASE_URL = "https://littleneo-production.up.railway.app";
+const BASE_URL = "http://localhost:8080";
+
 async function parseJson(response) {
   let data = null;
 
