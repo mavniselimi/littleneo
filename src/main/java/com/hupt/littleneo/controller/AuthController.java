@@ -8,6 +8,9 @@ import com.hupt.littleneo.service.JwtService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
+import org.springframework.http.ResponseEntity;
 
 @RestController
 @RequestMapping("/auth")
@@ -33,40 +36,50 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public AuthResponse login(@RequestBody LoginRequest request,HttpServletResponse response) {
+    public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest request) {
         AuthResponse authResponse = authService.login(request);
 
         if (!authResponse.isSuccess()) {
-            return authResponse;
+            return ResponseEntity.ok(authResponse);
         }
 
         String token = jwtService.generateToken(authResponse.getEmail());
 
-        Cookie cookie = new Cookie("authToken", token);
-        cookie.setHttpOnly(true);
-        cookie.setPath("/");
-        cookie.setMaxAge(24 * 60 * 60);
+        ResponseCookie cookie = ResponseCookie.from("authToken", token)
+                .httpOnly(true)
+                .secure(true)
+                .sameSite("None")
+                .path("/")
+                .maxAge(24 * 60 * 60)
+                .build();
 
-        // local development için false olabilir
-        // production'da HTTPS altında true yap
-        cookie.setSecure(true);
-
-        response.addCookie(cookie);
-
-        return authResponse;
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(authResponse);
     }
 
     @PostMapping("/logout")
-    public AuthResponse logout(HttpServletResponse response) {
-        Cookie cookie = new Cookie("authToken", "");
-        cookie.setHttpOnly(true);
-        cookie.setPath("/");
-        cookie.setMaxAge(0);
-        cookie.setSecure(false);
+    public ResponseEntity<AuthResponse> logout() {
+        ResponseCookie cookie = ResponseCookie.from("authToken", "")
+                .httpOnly(true)
+                .secure(true)
+                .sameSite("None")
+                .path("/")
+                .maxAge(0)
+                .build();
 
-        response.addCookie(cookie);
+        AuthResponse response = new AuthResponse(
+                true,
+                "Logout successful",
+                null,
+                null,
+                null,
+                false
+        );
 
-        return new AuthResponse(true, "Logout successful", null, null, null, false);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(response);
     }
 
 }
