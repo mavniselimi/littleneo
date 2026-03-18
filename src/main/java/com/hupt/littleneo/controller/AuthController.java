@@ -49,7 +49,7 @@ public class AuthController {
 
         // local development için false olabilir
         // production'da HTTPS altında true yap
-        cookie.setSecure(false);
+        cookie.setSecure(true);
 
         response.addCookie(cookie);
 
